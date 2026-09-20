@@ -81,7 +81,17 @@ export const api = {
 /**
  * Product endpoints — adjust the paths to match your backend.
  */
+/**
+ * Product endpoints — adjust the paths to match your backend.
+ */
 export const productApi = {
-  getAll: () => api.get<Product[]>("/api/products"),
-  getById: (id: number | string) => api.get<Product>(`/api/products/${id}`),
+  getAll: async () => {
+    // Await the response and tell TypeScript it's an object containing a products array
+    const data = await api.get<{ products: Product[] }>("/api/v1/products");
+    
+    // Return ONLY the array so your frontend can map over it
+    return data.products; 
+  },
+  
+  getById: (id: number | string) => api.get<Product>(`/api/v1/products/${id}`),
 };

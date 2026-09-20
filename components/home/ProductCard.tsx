@@ -9,6 +9,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+
 interface Product {
   id: number;
   image: string;
@@ -25,6 +27,11 @@ export default function ProductCard({ product }: { product: Product }) {
 
   const { addToCart } = useCart();
 
+  // 1. Format the image URL: Use absolute URL if it starts with http, otherwise prepend backend URL
+  const imageUrl = product.image?.startsWith("http") 
+    ? product.image 
+    : `${API_URL}${product.image}`;
+
   const handleAddToCart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -37,7 +44,7 @@ export default function ProductCard({ product }: { product: Product }) {
       id: product.id,
       name: product.name,
       price: product.price,
-      image: product.image,
+      image: imageUrl, // Update cart to use the corrected URL as well
       quantity: 1,
     });
 
@@ -76,10 +83,11 @@ export default function ProductCard({ product }: { product: Product }) {
           <div className="aspect-square overflow-hidden bg-muted">
             {!imageError ? (
               <Image
-                src={product.image}
+                src={imageUrl} // 2. Pass the corrected URL here
                 alt={product.name}
                 width={400}
                 height={400}
+                unoptimized // 3. Prevents Next.js errors for unregistered local domains
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 onError={() => setImageError(true)}
               />
@@ -112,8 +120,9 @@ export default function ProductCard({ product }: { product: Product }) {
         </Link>
 
         <div className="flex items-center gap-2">
+          {/* 4. Swapped the $ for the Rupee symbol (₹) */}
           <span className="text-lg font-bold text-foreground">
-            ${product.price.toFixed(2)}
+            ₹{product.price.toFixed(2)}
           </span>
         </div>
 
