@@ -58,7 +58,7 @@ export default function Footer() {
     {
       title: "Legal",
       links: [
-        { href: "/", label: "Privacy Policy" },
+        { href: "/privacy", label: "Privacy Policy" },
         { href: "/", label: "Terms & Conditions" },
         { href: "/", label: "Cookie Policy" },
         { href: "/", label: "Accessibility" },
@@ -152,26 +152,7 @@ export default function Footer() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <Mail className="h-4 w-4 text-primary" />
-                  <span>hello@bloomshop.com</span>
-                </div>
-              </div>
-
-              <div className="flex gap-3 mt-6">
-                {socialLinks.map(({ href, icon: Icon, label }) => (
-                  <Button
-                    key={label}
-                    variant="ghost"
-                    size="icon"
-                    asChild
-                    className="h-10 w-10 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-colors"
-                  >
-                    <Link href={href} aria-label={label}>
-                      <Icon className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                ))}
+                
               </div>
             </div>
 

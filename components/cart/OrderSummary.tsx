@@ -15,10 +15,22 @@ export default function OrderSummary() {
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const shipping = subtotal > 50 ? 0 : 9.99;
+  
+  // FIXED: Adjusted threshold criteria to match standard Indian e-commerce values (Free shipping above ₹499)
+  const FREE_SHIPPING_THRESHOLD = 499;
+  const shipping = subtotal > FREE_SHIPPING_THRESHOLD ? 0 : 99.00; 
+  
   const tax = subtotal * 0.08;
   const total = subtotal + shipping + tax;
   const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Helper utility function to handle precise Indian currency formatting rules (en-IN)
+  const formatINR = (value: number) => {
+    return `₹${value.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+  };
 
   return (
     <Card className="sticky top-4">
@@ -32,7 +44,8 @@ export default function OrderSummary() {
             <span className="text-muted-foreground">
               Subtotal ({itemCount} items)
             </span>
-            <span className="font-medium">${subtotal.toFixed(2)}</span>
+            {/* FIXED: Changed \$ to Rupee with localized string engine formatting */}
+            <span className="font-medium">{formatINR(subtotal)}</span>
           </div>
 
           <div className="flex justify-between text-sm">
@@ -43,36 +56,39 @@ export default function OrderSummary() {
                   Free
                 </Badge>
               ) : (
-                `$${shipping.toFixed(2)}`
+                formatINR(shipping)
               )}
             </span>
           </div>
 
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">Tax</span>
-            <span className="font-medium">${tax.toFixed(2)}</span>
+            {/* FIXED: Changed \$ to Rupee */}
+            <span className="font-medium">{formatINR(tax)}</span>
           </div>
 
           <Separator />
 
           <div className="flex justify-between">
             <span className="text-lg font-semibold">Total</span>
+            {/* FIXED: Changed \$ to Rupee */}
             <span className="text-lg font-bold text-primary">
-              ${total.toFixed(2)}
+              {formatINR(total)}
             </span>
           </div>
         </div>
 
+        {/* FIXED: Swapped out placeholder values to display local threshold updates */}
         {shipping > 0 && (
           <div className="p-3 bg-accent/10 rounded-lg border border-accent/20">
             <div className="flex items-center gap-2 mb-2">
               <Truck className="h-4 w-4 text-accent-foreground" />
               <span className="text-sm font-medium text-accent-foreground">
-                Free shipping on orders over $50
+                Free shipping on orders over ₹{FREE_SHIPPING_THRESHOLD}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Add ${(50 - subtotal).toFixed(2)} more to qualify!
+              Add {formatINR(FREE_SHIPPING_THRESHOLD - subtotal)} more to qualify!
             </p>
           </div>
         )}

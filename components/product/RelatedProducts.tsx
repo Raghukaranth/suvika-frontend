@@ -1,15 +1,27 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import products from "@/data/products.json";
+import { productApi } from "@/lib/api";
 import { Product } from "@/types/product";
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 interface RelatedProductsProps {
   product: Product;
 }
 
 export default function RelatedProducts({ product }: RelatedProductsProps) {
+  const [products, setProducts] = useState<Product[]>([]);
+
+  useEffect(() => {
+    productApi
+      .getAll()
+      .then(setProducts)
+      .catch(() => setProducts([]));
+  }, []);
+
   return (
     <div>
       <div className="flex items-center justify-between mb-8">

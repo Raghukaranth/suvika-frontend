@@ -7,8 +7,9 @@ import RelatedProducts from "@/components/product/RelatedProducts";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/context/CartContext";
-import products from "@/data/products.json";
+import { productApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { Product as ProductType } from "@/types/product";
 import {
   Check,
   Heart,
@@ -20,7 +21,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Product() {
   const { addToCart } = useCart();
@@ -30,8 +31,25 @@ export default function Product() {
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
+  const [product, setProduct] = useState<ProductType | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const product = products.find((p) => p.id === parseInt(productId as string));
+  useEffect(() => {
+    setIsLoading(true);
+    productApi
+      .getById(productId as string)
+      .then(setProduct)
+      .catch(() => setProduct(null))
+      .finally(() => setIsLoading(false));
+  }, [productId]);
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-32 flex justify-center">
+        <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   if (!product) {
     return <ProductNotFound />;

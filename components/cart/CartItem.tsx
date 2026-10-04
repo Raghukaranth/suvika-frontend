@@ -21,41 +21,37 @@ export default function CartItem({ item, isLast }: CartItemProps) {
   const { removeFromCart, updateQuantity } = useCart();
 
   return (
-    <div>
-      <div className="flex items-start gap-4">
-        <div className="relative w-[100px] h-[100px]">
+    <div className="w-full">
+      {/* Changed items-start to items-center/start with strict inner flex controls */}
+      <div className="flex items-start gap-6 py-2">
+        
+        {/* Container box layer with direct loading bypass */}
+        <div className="relative w-[100px] h-[100px] flex-shrink-0 overflow-hidden rounded-lg bg-muted text-[0px]">
           <Image
             src={item.image}
             alt={item.name}
             fill
             sizes="100px"
-            className="rounded-lg object-cover bg-muted"
+            className="rounded-lg object-cover"
+            unoptimized
           />
         </div>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between">
-            <div className="flex-1 min-w-0 pr-4">
-              <h2 className="font-semibold text-foreground line-clamp-2">
-                {item.name}
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                ${item.price.toFixed(2)} each
-              </p>
-            </div>
+        {/* Clean separation layout container */}
+        <div className="flex flex-1 flex-col md:flex-row md:justify-between gap-4 min-w-0">
+          
+          {/* Main Info Column */}
+          <div className="flex-1 min-w-0">
+            <h2 className="font-semibold text-foreground text-base tracking-tight break-words line-clamp-2">
+              {item.name}
+            </h2>
+            {/* 1. FIXED: Changed $ to ₹ and added Indian localization currency format commas */}
+            <p className="text-sm text-muted-foreground mt-1">
+              ₹{item.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} each
+            </p>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => removeFromCart(item.id)}
-              className="text-muted-foreground hover:text-destructive h-8 w-8 shrink-0"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <div className="flex items-center justify-between mt-4">
-            <div className="flex items-center border border-border rounded-lg">
+            {/* Stepper control block placed inside column structure */}
+            <div className="flex items-center border border-border rounded-lg w-fit mt-4">
               <Button
                 variant="ghost"
                 size="icon"
@@ -67,7 +63,7 @@ export default function CartItem({ item, isLast }: CartItemProps) {
               >
                 <Minus className="h-3 w-3" />
               </Button>
-              <span className="px-4 py-2 min-w-[50px] text-center text-sm font-medium">
+              <span className="px-3 py-1 text-center text-sm font-medium min-w-[32px]">
                 {item.quantity}
               </span>
               <Button
@@ -79,17 +75,31 @@ export default function CartItem({ item, isLast }: CartItemProps) {
                 <Plus className="h-3 w-3" />
               </Button>
             </div>
+          </div>
 
-            <div className="text-right">
-              <p className="text-lg font-bold text-foreground">
-                ${(item.price * item.quantity).toFixed(2)}
+          {/* Action and Pricing block layout isolation */}
+          <div className="flex flex-row md:flex-col justify-between items-center md:items-end flex-shrink-0 self-stretch md:self-auto">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => removeFromCart(item.id)}
+              className="text-muted-foreground hover:text-destructive h-8 w-8 order-2 md:order-1"
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+            
+            {/* 2. FIXED: Changed $ to ₹ and calculated total price formatting */}
+            <div className="text-left md:text-right order-1 md:order-2 mt-0 md:mt-auto">
+              <p className="text-xl font-bold text-foreground tracking-tight">
+                ₹{(item.price * item.quantity).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
           </div>
+
         </div>
       </div>
 
-      {!isLast && <Separator className="mt-4" />}
+      {!isLast && <Separator className="my-4" />}
     </div>
   );
 }
