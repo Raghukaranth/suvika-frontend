@@ -7,7 +7,8 @@ import RelatedProducts from "@/components/product/RelatedProducts";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useCart } from "@/context/CartContext";
-import { productApi } from "@/lib/api";
+// 🆕 Added ApiError import alongside productApi to use it as an operational type check
+import { productApi, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Product as ProductType } from "@/types/product";
 import {
@@ -18,6 +19,7 @@ import {
   Share2,
   ShoppingCart,
   Star,
+  AlertTriangle,
 } from "lucide-react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
@@ -33,13 +35,37 @@ export default function Product() {
   const [isLiked, setIsLiked] = useState(false);
   const [product, setProduct] = useState<ProductType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Explicit states tracking separate system error pathways
+  const [isNotFound, setIsNotFound] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setIsLoading(true);
+    setIsNotFound(false);
+    setError(null);
+
     productApi
       .getById(productId as string)
-      .then(setProduct)
-      .catch(() => setProduct(null))
+      .then((data) => {
+        setProduct(data);
+      })
+      .catch((err: unknown) => {
+        // ✅ Check if the error caught is an instance of our normalized backend ApiError
+        if (err instanceof ApiError) {
+          if (err.status === 404) {
+            // ✅ Rule: Handle only an ApiError with status 404 as not found
+            setIsNotFound(true);
+          } else {
+            // ✅ Rule: Handle 400, 401, 403, or 5xx failures with distinct messages
+            setError(err.message);
+          }
+        } else {
+          // ✅ Rule: Propagate a distinct message for structural failures (e.g., Network Error, CORS)
+          setError("Unable to establish a secure link with the catalog server. Please verify your connection.");
+        }
+        setProduct(null);
+      })
       .finally(() => setIsLoading(false));
   }, [productId]);
 
@@ -51,13 +77,35 @@ export default function Product() {
     );
   }
 
+  // ✅ Strictly reserved for 404 statuses
+  if (isNotFound) {
+    return <ProductNotFound />;
+  }
+
+  // ✅ Renders cleanly for all other system, connection, or internal logic crashes
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-24 max-w-md text-center space-y-4">
+        <div className="bg-destructive/10 text-destructive p-4 rounded-full w-fit mx-auto">
+          <AlertTriangle className="h-8 w-8" />
+        </div>
+        <h2 className="text-xl font-bold text-foreground">Catalog Connection Error</h2>
+        <p className="text-sm text-muted-foreground leading-relaxed">{error}</p>
+        <div className="pt-2">
+          <Button onClick={() => window.location.reload()} variant="default">
+            Retry Connection Link
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!product) {
     return <ProductNotFound />;
   }
 
   const handleAddToCart = async () => {
     setIsAdding(true);
-
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     for (let i = 0; i < quantity; i++) {
@@ -72,7 +120,6 @@ export default function Product() {
 
     setIsAdding(false);
     setJustAdded(true);
-
     setTimeout(() => setJustAdded(false), 2000);
   };
 
@@ -103,7 +150,6 @@ export default function Product() {
                 width={600}
                 height={600}
                 priority
-                fetchPriority="high"
                 className="rounded-xl object-cover w-full h-auto max-h-[500px]"
               />
             </div>
