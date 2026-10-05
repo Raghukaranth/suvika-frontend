@@ -105,24 +105,50 @@ export default function PrivacyPolicyPage() {
             <p className="text-muted-foreground leading-relaxed mb-3">How long we retain your personal information depends on different factors, such as whether we need the information to maintain your account, to provide you with Services, comply with legal obligations, resolve disputes or enforce other applicable contracts and policies.</p>
         </section>
 
+        <section>
+          <h2 className="text-2xl font-bold mb-3">Your Rights and Choices</h2>
+          <p className="text-muted-foreground leading-relaxed mb-3">Depending on where you live, you may have some or all of the rights listed below in relation to your personal information. However, these rights are not absolute, may apply only in certain circumstances and, in certain cases, we may decline your request as permitted by law.</p>
+          <ul className="list-disc list-inside text-muted-foreground leading-relaxed mb-3">
+            <li><strong>Right to Access / Know.</strong> You may have a right to request access to personal information that we hold about you.</li>
+            <li><strong>Right to Delete.</strong> You may have a right to request that we delete personal information we maintain about you.</li>
+            <li><strong>Right to Correct.</strong> You may have a right to request that we correct inaccurate personal information we maintain about you.</li>
+            <li><strong>Right of Portability.</strong> You may have a right to receive a copy of the personal information we hold about you and to request that we transfer it to a third party, in certain circumstances and with certain exceptions.</li>
+            <li><strong>Managing Communication Preferences.</strong> We may send you promotional emails, and you may opt out of receiving these at any time by using the unsubscribe option displayed in our emails to you. If you opt out, we may still send you non-promotional emails, such as those about your account or orders that you have made.</li>
+          </ul>
+          <p className="text-muted-foreground leading-relaxed mb-3">You may exercise any of these rights where indicated on the Services or by contacting us using the contact details provided below. To learn more about how Shopify uses your personal information and any rights you may have, including rights related to data processed by Shopify, you can visit https://privacy.shopify.com/en.</p>
+          <p className="text-muted-foreground leading-relaxed mb-3">We will not discriminate against you for exercising any of these rights. We may need to verify your identity before we can process your requests, as permitted or required under applicable law. In accordance with applicable laws, you may designate an authorized agent to make requests on your behalf to exercise your rights. Before accepting such a request from an agent, we will require that the agent provide proof you have authorized them to act on your behalf, and we may need you to verify your identity directly with us. We will respond to your request in a timely manner as required under applicable law.</p>
+        </section>
+
+        <section>
+          <h2 className="text-2xl font-bold mb-3">Complaints</h2>
+          <p className="text-muted-foreground leading-relaxed mb-3">If you have complaints about how we process your personal information, please contact us using the contact details provided below. Depending on where you live, you may have the right to appeal our decision by contacting us using the contact details set out below, or lodge your complaint with your local data protection authority.</p>
+        </section>
+
+        <section>
+          <h2 className="text-2xl font-bold mb-3">International Data Processing</h2>
+          <p className="text-muted-foreground leading-relaxed mb-3">Please note that we may transfer, store and process your personal information outside the country you live in.</p>
+          <p className="text-muted-foreground leading-relaxed mb-3">If we transfer your personal information out of the European Economic Area or the United Kingdom, we will rely on recognized transfer mechanisms like the European Commission's Standard Contractual Clauses, or any equivalent contracts issued by the relevant competent authority of the UK, as relevant, unless the data transfer is to a country that has been determined to provide an adequate level of protection.</p>
+        </section>
+
+        <section>
+          <h2 className="text-2xl font-bold mb-3">Changes to This Privacy Policy</h2>
+          <p className="text-muted-foreground leading-relaxed mb-3">We may update this Privacy Policy from time to time, including to reflect changes to our practices or for other operational, legal, or regulatory reasons. We will post the revised Privacy Policy on this website, update the "Last updated" date and provide notice as required by applicable law.</p>
+        </section>
+
         <hr className="border-border" />
 
         <section className="bg-muted p-6 rounded-lg border border-border">
-          <h2 className="text-xl font-bold mb-2">6. Contact Our Studio</h2>
+          <h2 className="text-xl font-bold mb-2">Contact</h2>
           <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-            For more information about our data compliance policies, or if you wish to file a request, 
-            feel free to visit our retail space or contact our service managers:
+            Should you have any questions about our privacy practices or this Privacy Policy, or if you would like to exercise any of the rights available to you, please call or email us at
           </p>
           <div className="text-sm space-y-1 text-muted-foreground">
             <p className="font-semibold text-foreground">Suvika Studio</p>
-            <p>No. 7/A, 1st Floor, BTM 6th Stage</p>
-            <p>Above Electrolux, Near to Krishna Kuteera Hotel, Hulimavu</p>
-            <p>Bangalore, Karnataka 560076, India</p>
-            <p className="pt-2">
-              <span className="font-medium text-foreground">Phone Support:</span> +91 73377 99891 / +91 78921 51829
-            </p>
+            <p>No. 7/a , 80 feet road , 1st floor , BTM 6th stage,</p>
+            <p>Above Electrolux, Near to Krishna Kuteera hotel, Hulimavu,</p>
+            <p>Bangalore, KA 560076, IN</p>
             <p>
-              <span className="font-medium text-foreground">Email:</span> support@suvikastudio.com
+              <span className="font-medium text-foreground">Email:</span> suvikastudio@gmail.com
             </p>
           </div>
         </section>
