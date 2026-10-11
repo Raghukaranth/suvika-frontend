@@ -1,123 +1,99 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import { useCart } from "@/context/CartContext";
+import { paymentApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import { useCart } from "@/context/CartContext";
-import { CreditCard, Heart, Shield, Truck } from "lucide-react";
-import Link from "next/link";
+
+// Declare Razorpay for TypeScript
+declare global {
+  interface Window {
+    Razorpay: any;
+  }
+}
 
 export default function OrderSummary() {
-  const { cart } = useCart();
+  const { cart, clearCart } = useCart();
+  const [loading, setLoading] = useState(false);
 
-  const subtotal = cart.reduce(
+  // Calculate total price from cart items
+  const totalPrice = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  
-  // FIXED: Adjusted threshold criteria to match standard Indian e-commerce values (Free shipping above ₹499)
-  const FREE_SHIPPING_THRESHOLD = 499;
-  const shipping = subtotal > FREE_SHIPPING_THRESHOLD ? 0 : 99.00; 
-  
-  const tax = subtotal * 0.08;
-  const total = subtotal + shipping + tax;
-  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
-  // Helper utility function to handle precise Indian currency formatting rules (en-IN)
-  const formatINR = (value: number) => {
-    return `₹${value.toLocaleString("en-IN", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
+  const handleCheckout = async () => {
+    if (cart.length === 0) return;
+
+    try {
+      setLoading(true);
+
+      // 1. Call backend payment service (Port 8082) to get the orderId
+      const response = await paymentApi.createPaymentIntent({
+        amount: totalPrice,
+        currency: "INR",
+      });
+
+      const { orderId } = response;
+      console.log("Order ID received from backend:", orderId);
+
+      // 2. Setup Razorpay options
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || "YOUR_RAZORPAY_KEY_ID", 
+        amount: totalPrice * 100, // Razorpay expects amount in paise (multiply by 100)
+        currency: "INR",
+        name: "Bloom Shop",
+        description: "Secure Checkout Payment",
+        order_id: orderId, // Bind backend order ID
+        handler: function (res: any) {
+          // 3. Executed after successful payment via Card/UPI
+          alert(`Payment Successful! Payment ID: ${res.razorpay_payment_id}`);
+          console.log("Razorpay Response:", res);
+          
+          // Clear shopping cart
+          clearCart();
+        },
+        prefill: {
+          name: "Customer Name",
+          email: "customer@example.com",
+          contact: "9999999999",
+        },
+        theme: {
+          color: "#f59e0b", // Matches theme accent color
+        },
+      };
+
+      // 4. Open Razorpay checkout modal
+      const razorpayInstance = new window.Razorpay(options);
+      razorpayInstance.open();
+
+    } catch (error) {
+      console.error("Payment initialization failed:", error);
+      alert("Failed to initiate payment. Please check your backend connection.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <Card className="sticky top-4">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-lg font-semibold">Order Summary</CardTitle>
+        <CardTitle>Order Summary</CardTitle>
       </CardHeader>
-
       <CardContent className="space-y-4">
-        <div className="space-y-3">
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">
-              Subtotal ({itemCount} items)
-            </span>
-            {/* FIXED: Changed \$ to Rupee with localized string engine formatting */}
-            <span className="font-medium">{formatINR(subtotal)}</span>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Shipping</span>
-            <span className="font-medium">
-              {shipping === 0 ? (
-                <Badge variant="secondary" className="text-xs">
-                  Free
-                </Badge>
-              ) : (
-                formatINR(shipping)
-              )}
-            </span>
-          </div>
-
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Tax</span>
-            {/* FIXED: Changed \$ to Rupee */}
-            <span className="font-medium">{formatINR(tax)}</span>
-          </div>
-
-          <Separator />
-
-          <div className="flex justify-between">
-            <span className="text-lg font-semibold">Total</span>
-            {/* FIXED: Changed \$ to Rupee */}
-            <span className="text-lg font-bold text-primary">
-              {formatINR(total)}
-            </span>
-          </div>
+        <div className="flex justify-between font-semibold text-lg">
+          <span>Total:</span>
+          <span>₹{totalPrice.toFixed(2)}</span>
         </div>
-
-        {/* FIXED: Swapped out placeholder values to display local threshold updates */}
-        {shipping > 0 && (
-          <div className="p-3 bg-accent/10 rounded-lg border border-accent/20">
-            <div className="flex items-center gap-2 mb-2">
-              <Truck className="h-4 w-4 text-accent-foreground" />
-              <span className="text-sm font-medium text-accent-foreground">
-                Free shipping on orders over ₹{FREE_SHIPPING_THRESHOLD}
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Add {formatINR(FREE_SHIPPING_THRESHOLD - subtotal)} more to qualify!
-            </p>
-          </div>
-        )}
 
         <Button
-          size="lg"
-          className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-          asChild
+          onClick={handleCheckout}
+          disabled={loading || cart.length === 0}
+          className="w-full bg-amber-500 hover:bg-amber-600 text-white"
         >
-          <Link href="/checkout" className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4" />
-            Proceed to Checkout
-          </Link>
+          {loading ? "Preparing Payment..." : "Proceed to Payment"}
         </Button>
-
-        <div className="space-y-3 pt-4 border-t border-border">
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Shield className="h-4 w-4 text-green-500" />
-            <span>Secure SSL checkout</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Truck className="h-4 w-4 text-blue-500" />
-            <span>Free returns within 30 days</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <Heart className="h-4 w-4 text-red-500" />
-            <span>24/7 customer support</span>
-          </div>
-        </div>
       </CardContent>
     </Card>
   );
