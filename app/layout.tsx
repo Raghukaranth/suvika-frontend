@@ -3,6 +3,8 @@ import Header from "@/components/layout/Header";
 import { CartProvider } from "@/context/CartContext";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
+// @ts-expect-error Next.js handles global CSS imports at build time.
 import "./globals.css";
 
 const inter = Inter({
@@ -32,6 +34,12 @@ export default function RootLayout({
           <main className="flex-grow">{children}</main>
           <Footer />
         </CartProvider>
+
+        {/* Razorpay Checkout Script */}
+        <Script 
+          src="https://checkout.razorpay.com/v1/checkout.js" 
+          strategy="lazyOnload" 
+        />
       </body>
     </html>
   );

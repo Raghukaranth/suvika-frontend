@@ -1,6 +1,7 @@
 import { Product } from "@/types/product";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+const PAYMENT_API_URL = process.env.NEXT_PUBLIC_PAYMENT_API_URL ?? "http://localhost:8082";
 
 export class ApiError extends Error {
   constructor(
@@ -14,17 +15,32 @@ export class ApiError extends Error {
 
 /**
  * Generic request handler — every API call goes through here.
- * Handles the base URL, JSON headers, and error normalization.
+ * Handles the base URL selection, JSON headers, and error normalization.
  */
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const res = await fetch(`${API_URL}${endpoint}`, {
+  // 1. Check if this request is targeted for the payment microservice
+  const isPaymentRequest = 
+    options.headers && 
+    (options.headers as any)["X-Target-Service"] === "payment";
+
+  // 2. Choose the appropriate base URL dynamically
+  const selectedBaseUrl = isPaymentRequest ? PAYMENT_API_URL : API_URL;
+
+  // 3. Clean up the internal header so it isn't sent over the network
+  const finalHeaders = { ...options.headers };
+  if (isPaymentRequest) {
+    delete (finalHeaders as any)["X-Target-Service"];
+  }
+
+  // 4. Fetch using the correct base URL
+  const res = await fetch(`${selectedBaseUrl}${endpoint}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
-      ...options.headers,
+      ...finalHeaders,
     },
   });
 
@@ -79,19 +95,36 @@ export const api = {
 };
 
 /**
- * Product endpoints — adjust the paths to match your backend.
- */
-/**
- * Product endpoints — adjust the paths to match your backend.
+ * Product endpoints — communicating with Port 8080
  */
 export const productApi = {
   getAll: async () => {
-    // Await the response and tell TypeScript it's an object containing a products array
     const data = await api.get<{ products: Product[] }>("/api/v1/products");
-    
-    // Return ONLY the array so your frontend can map over it
     return data.products; 
   },
   
   getById: (id: number | string) => api.get<Product>(`/api/v1/products/${id}`),
+};
+
+export interface RazorpayOrderPayload {
+  amount: number;
+  currency: string;
+}
+
+export interface PaymentIntentResponse {
+  orderId: string;
+}
+
+export const paymentApi = {
+  createPaymentIntent: async (payload: RazorpayOrderPayload): Promise<PaymentIntentResponse> => {
+    return api.post<PaymentIntentResponse>(
+      "/api/payment/create-order",
+      payload,
+      {
+        headers: {
+          "X-Target-Service": "payment",
+        },
+      }
+    );
+  },
 };
