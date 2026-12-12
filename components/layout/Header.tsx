@@ -3,9 +3,15 @@
 import { useCart } from "@/context/CartContext";
 import { Menu, Search, ShoppingCart, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "../ui/button";
+
+interface StoredUser {
+  email?: string;
+  fullName?: string;
+  token?: string;
+}
 
 export default function Header() {
   const { cart } = useCart();
@@ -15,7 +21,9 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [user, setUser] = useState<StoredUser | null>(null);
   const pathname = usePathname();
+  const router = useRouter();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -29,6 +37,39 @@ export default function Header() {
   useEffect(() => {
     setIsMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const syncUser = () => {
+      try {
+        const raw = localStorage.getItem("bloom_user");
+        if (!raw) {
+          setUser(null);
+          return;
+        }
+        const parsed: StoredUser = JSON.parse(raw);
+        setUser(parsed?.token ? parsed : null);
+      } catch {
+        setUser(null);
+      }
+    };
+
+    syncUser();
+    window.addEventListener("storage", syncUser);
+    window.addEventListener("bloom-auth-change", syncUser);
+    return () => {
+      window.removeEventListener("storage", syncUser);
+      window.removeEventListener("bloom-auth-change", syncUser);
+    };
+  }, [pathname]);
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem("bloom_user");
+    window.dispatchEvent(new Event("bloom-auth-change"));
+    setUser(null);
+    setIsMobileOpen(false);
+    router.push("/login");
+    router.refresh();
+  }, [router]);
 
   const toggleMobileMenu = useCallback(() => {
     setIsMobileOpen((prev) => !prev);
@@ -135,17 +176,36 @@ export default function Header() {
               )}
             </Link>
 
-            <div className="hidden sm:flex items-center space-x-2">
-              <Link href="/">
-                <Button variant="ghost" size="sm" className="text-sm">
-                  Sign In
-                </Button>
-              </Link>
-              <Link href="/">
-                <Button size="sm" variant="default" className="text-sm">
-                  Sign Up
-                </Button>
-              </Link>
+            <div className="hidden sm:flex items-center space-x-3">
+              {user ? (
+                <>
+                  <span className="text-sm font-medium text-gray-800 max-w-[160px] truncate">
+                    {user.fullName || user.email}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleLogout}
+                    className="text-sm cursor-pointer"
+                  >
+                    Sign Out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link href="/login">
+                    <Button variant="ghost" size="sm" className="text-sm cursor-pointer">
+                      Sign In
+                    </Button>
+                  </Link>
+                  <Link href="/register">
+                    <Button size="sm" variant="default" className="text-sm cursor-pointer">
+                      Sign Up
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -192,16 +252,34 @@ export default function Header() {
             </div>
 
             <div className="flex flex-col space-y-3 pt-4 sm:hidden">
-              <Button variant="outline" className="w-full text-sm" asChild>
-                <Link href="/" onClick={closeMobileMenu}>
-                  Sign In
-                </Link>
-              </Button>
-              <Button className="w-full text-sm" variant="default" asChild>
-                <Link href="/" onClick={closeMobileMenu}>
-                  Sign Up
-                </Link>
-              </Button>
+              {user ? (
+                <>
+                  <span className="px-1 text-sm font-medium text-gray-800 truncate">
+                    Signed in as {user.fullName || user.email}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full text-sm cursor-pointer"
+                    onClick={handleLogout}
+                  >
+                    Sign Out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="outline" className="w-full text-sm" asChild>
+                    <Link href="/login" onClick={closeMobileMenu}>
+                      Sign In
+                    </Link>
+                  </Button>
+                  <Button className="w-full text-sm" variant="default" asChild>
+                    <Link href="/register" onClick={closeMobileMenu}>
+                      Sign Up
+                    </Link>
+                  </Button>
+                </>
+              )}
             </div>
           </nav>
         )}
