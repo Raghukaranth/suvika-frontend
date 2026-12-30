@@ -12,6 +12,7 @@ interface CartItem {
 
 interface CartContextProps {
   cart: CartItem[];
+  loaded: boolean; // true once the saved cart has been read
   addToCart: (item: CartItem) => void;
   removeFromCart: (name: number) => void;
   clearCart: () => void;
@@ -22,17 +23,19 @@ const CartContext = createContext<CartContextProps | undefined>(undefined);
 
 export const CartProvider = ({ children }: { children: React.ReactNode }) => {
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const savedCart = localStorage.getItem("cart");
     if (savedCart) {
       setCart(JSON.parse(savedCart));
     }
+    setLoaded(true);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cart));
-  }, [cart]);
+    if (loaded) localStorage.setItem("cart", JSON.stringify(cart));
+  }, [cart, loaded]);
 
   const addToCart = (item: CartItem) => {
     setCart((prevCart) => {
@@ -69,7 +72,7 @@ export const CartProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <CartContext.Provider
-      value={{ cart, addToCart, removeFromCart, clearCart, updateQuantity }}
+      value={{ cart, loaded, addToCart, removeFromCart, clearCart, updateQuantity }}
     >
       {children}
     </CartContext.Provider>

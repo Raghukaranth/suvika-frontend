@@ -1,7 +1,18 @@
-import { Product } from "@/types/product";
+import { imageSrc } from "@/lib/images";
+import { Product, ProductResponse } from "@/types/product";
+
+function toProduct(p: ProductResponse): Product {
+  return {
+    id: p.id,
+    name: p.name,
+    price: p.price,
+    image: imageSrc(p.imageUrls?.[0]),
+    description: [p.material, p.color].filter((v) => v && v !== "-").join(", "),
+  };
+}
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
-const PAYMENT_API_URL = process.env.NEXT_PUBLIC_PAYMENT_API_URL ?? "http://localhost:8082";
+const ORDER_API_URL = process.env.NEXT_PUBLIC_ORDER_API_URL ?? "http://localhost:8083";
 
 export class ApiError extends Error {
   constructor(
@@ -21,19 +32,13 @@ async function request<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  // 1. Check if this request is targeted for the payment microservice
-  const isPaymentRequest = 
-    options.headers && 
-    (options.headers as any)["X-Target-Service"] === "payment";
-
-  // 2. Choose the appropriate base URL dynamically
-  const selectedBaseUrl = isPaymentRequest ? PAYMENT_API_URL : API_URL;
-
-  // 3. Clean up the internal header so it isn't sent over the network
-  const finalHeaders = { ...options.headers };
-  if (isPaymentRequest) {
-    delete (finalHeaders as any)["X-Target-Service"];
-  }
+  // Pick the service from an internal header, then remove it before sending
+  const finalHeaders: Record<string, string> = {
+    ...(options.headers as Record<string, string>),
+  };
+  const selectedBaseUrl =
+    finalHeaders["X-Target-Service"] === "order" ? ORDER_API_URL : API_URL;
+  delete finalHeaders["X-Target-Service"];
 
   // 4. Fetch using the correct base URL
   const res = await fetch(`${selectedBaseUrl}${endpoint}`, {
@@ -99,32 +104,66 @@ export const api = {
  */
 export const productApi = {
   getAll: async () => {
-    const data = await api.get<{ products: Product[] }>("/api/v1/products");
-    return data.products; 
+    const data = await api.get<{ products: ProductResponse[] }>("/api/v1/products");
+    return data.products.map(toProduct);
   },
-  
-  getById: (id: number | string) => api.get<Product>(`/api/v1/products/${id}`),
+
+  getById: async (id: number | string) =>
+    toProduct(await api.get<ProductResponse>(`/api/v1/products/${id}`)),
 };
 
-export interface RazorpayOrderPayload {
-  amount: number;
+export interface Address {
+  name: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
+export interface Checkout {
+  id: number;
+  razorpayOrderId: string;
+  amount: number; // paise
   currency: string;
 }
 
-export interface PaymentIntentResponse {
-  orderId: string;
+export interface Order {
+  id: number;
+  status: "CREATED" | "PAID";
+  total: number;
+  createdAt: string;
+  items: { productId: number; name: string; unitPrice: number; quantity: number }[];
+  address: Address;
 }
 
-export const paymentApi = {
-  createPaymentIntent: async (payload: RazorpayOrderPayload): Promise<PaymentIntentResponse> => {
-    return api.post<PaymentIntentResponse>(
-      "/api/payment/create-order",
-      payload,
-      {
-        headers: {
-          "X-Target-Service": "payment",
-        },
-      }
-    );
-  },
+export interface PaymentResult {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+function orderOptions(): RequestInit {
+  const user = JSON.parse(localStorage.getItem("bloom_user") ?? "null");
+  return {
+    headers: {
+      "X-Target-Service": "order",
+      Authorization: `Bearer ${user?.token ?? ""}`,
+    },
+  };
+}
+
+export const orderApi = {
+  create: (items: { productId: number; quantity: number }[], address: Address) =>
+    api.post<Checkout>("/api/v1/orders", { items, address }, orderOptions()),
+
+  confirm: (id: number, r: PaymentResult) =>
+    api.post<Order>(
+      `/api/v1/orders/${id}/confirm`,
+      { paymentId: r.razorpay_payment_id, signature: r.razorpay_signature },
+      orderOptions(),
+    ),
+
+  list: () => api.get<Order[]>("/api/v1/orders", orderOptions()),
 };

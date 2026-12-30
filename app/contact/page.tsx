@@ -1,392 +1,382 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  CheckCircle,
-  Clock,
-  Headphones,
-  Mail,
-  MapPin,
-  MessageSquare,
-  Phone,
-  Send,
-  Shield,
-} from "lucide-react";
-import { useState } from "react";
+import { api } from "@/lib/api";
+import { useState, FormEvent } from "react";
+import Link from "next/link";
+import { Mail, MapPin, Phone, Clock, ShieldCheck, CheckCircle2, AlertCircle } from "lucide-react";
 
-export default function Contact() {
-  const [formData, setFormData] = useState({
+type FormState = {
+  name: string;
+  email: string;
+  phone: string;
+  orderNumber: string;
+  subject: string;
+  message: string;
+};
+
+type FormErrors = Partial<Record<keyof FormState, string>>;
+
+export default function ContactPage() {
+  const [form, setForm] = useState<FormState>({
     name: "",
     email: "",
-    subject: "",
+    phone: "",
+    orderNumber: "",
+    subject: "Order support",
     message: "",
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+
+  const validate = (): boolean => {
+    const nextErrors: FormErrors = {};
+    if (!form.name.trim()) nextErrors.name = "Please enter your full name.";
+    if (!form.email.trim()) {
+      nextErrors.email = "Please enter your email address.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+    if (!form.message.trim() || form.message.trim().length < 10) {
+      nextErrors.message = "Please enter a message (at least 10 characters).";
+    }
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsSubmitting(true);
+    if (!validate()) return;
 
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    setIsSubmitting(false);
-    setIsSubmitted(true);
-
-    setTimeout(() => {
-      setIsSubmitted(false);
-      setFormData({ name: "", email: "", subject: "", message: "" });
-    }, 3000);
+    setStatus("submitting");
+    try {
+      await api.post("/api/inquiry/contact", {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        message: [form.subject, form.orderNumber && `Order ${form.orderNumber}`, form.message.trim()]
+          .filter(Boolean)
+          .join(" | "),
+      });
+      setStatus("success");
+      setForm({
+        name: "",
+        email: "",
+        phone: "",
+        orderNumber: "",
+        subject: "Order support",
+        message: "",
+      });
+      setErrors({});
+    } catch {
+      setStatus("error");
+    }
   };
-
-  const contactInfo = [
-    {
-      icon: Mail,
-      title: "Email Us",
-      details: ["hello@bloomshop.com", "support@bloomshop.com"],
-      description: "Send us an email anytime",
-    },
-    {
-      icon: Phone,
-      title: "Call Us",
-      details: ["+1 (555) 123-4567", "+1 (555) 987-6543"],
-      description: "Mon-Fri from 8am to 5pm",
-    },
-    {
-      icon: MapPin,
-      title: "Visit Us",
-      details: ["123 Fashion Street", "Style City, SC 12345"],
-      description: "Come say hello at our office",
-    },
-    {
-      icon: Clock,
-      title: "Working Hours",
-      details: ["Monday - Friday: 9am - 6pm", "Saturday: 10am - 4pm"],
-      description: "Sunday: Closed",
-    },
-  ];
-
-  const features = [
-    {
-      icon: Headphones,
-      title: "24/7 Support",
-      description: "Get help whenever you need it",
-    },
-    {
-      icon: MessageSquare,
-      title: "Quick Response",
-      description: "We reply within 2 hours",
-    },
-    {
-      icon: Shield,
-      title: "Secure & Private",
-      description: "Your information is safe with us",
-    },
-  ];
 
   return (
-    <div className="bg-background">
-      <section className="py-16 lg:py-24 bg-gradient-to-br from-primary/5 to-accent/5">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-3xl mx-auto">
-            <Badge className="mb-6 bg-primary text-primary-foreground">
-              Get in Touch
-            </Badge>
-            <h1 className="text-4xl lg:text-6xl font-bold text-foreground mb-6">
-              We&apos;d love to{" "}
-              <span className="text-primary block lg:inline lg:ml-4">
-                hear from you
-              </span>
-            </h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Have a question, suggestion, or just want to say hello? We&apos;re
-              here to help and would love to hear from you.
-            </p>
-          </div>
+    <div className="bg-background text-foreground font-sans">
+      {/* Page Header Banner */}
+      <section className="bg-surface border-b border-border py-[61px] px-4 md:px-8">
+        <div className="max-w-6xl mx-auto">
+          <nav aria-label="Breadcrumb" className="mb-4 text-[13px] leading-[18.3333px] text-muted-foreground">
+            <ol className="flex items-center gap-2">
+              <li>
+                <Link
+                  href="/"
+                  className="hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-sm transition-colors duration-200"
+                >
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li className="text-foreground font-medium">Contact</li>
+            </ol>
+          </nav>
+
+          <h1 className="text-[29px] md:text-[60px] leading-[36px] md:leading-[82.5px] font-bold text-brand tracking-tight">
+            We are here to help
+          </h1>
+          <p className="mt-3 max-w-2xl text-[16px] leading-[24px] text-foreground">
+            Questions about your order, sizing, or returns? Send us a message and our support team will reply within 24 hours.
+          </p>
         </div>
       </section>
 
-      <section className="py-16 lg:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid lg:grid-cols-3 gap-12">
-            <div className="lg:col-span-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-2xl font-bold text-foreground">
-                    Send us a message
-                  </CardTitle>
-                  <p className="text-muted-foreground">
-                    Fill out the form below and we&apos;ll get back to you as
-                    soon as possible.
-                  </p>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={handleSubmit} className="space-y-6">
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label
-                          htmlFor="name"
-                          className="text-sm font-medium text-foreground"
-                        >
-                          Your Name
-                        </label>
-                        <Input
-                          id="name"
-                          name="name"
-                          type="text"
-                          placeholder="John Doe"
-                          value={formData.name}
-                          onChange={handleInputChange}
-                          required
-                          className="bg-background border-border"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <label
-                          htmlFor="email"
-                          className="text-sm font-medium text-foreground"
-                        >
-                          Your Email
-                        </label>
-                        <Input
-                          id="email"
-                          name="email"
-                          type="email"
-                          placeholder="john@example.com"
-                          value={formData.email}
-                          onChange={handleInputChange}
-                          required
-                          className="bg-background border-border"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="subject"
-                        className="text-sm font-medium text-foreground"
-                      >
-                        Subject
-                      </label>
-                      <Input
-                        id="subject"
-                        name="subject"
-                        type="text"
-                        placeholder="How can we help you?"
-                        value={formData.subject}
-                        onChange={handleInputChange}
-                        required
-                        className="bg-background border-border"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label
-                        htmlFor="message"
-                        className="text-sm font-medium text-foreground"
-                      >
-                        Your Message
-                      </label>
-                      <Textarea
-                        id="message"
-                        name="message"
-                        placeholder="Tell us more about your question or concern..."
-                        rows={6}
-                        value={formData.message}
-                        onChange={handleInputChange}
-                        required
-                        className="bg-background border-border resize-none"
-                      />
-                    </div>
-
-                    <Button
-                      type="submit"
-                      size="lg"
-                      disabled={isSubmitting || isSubmitted}
-                      className="w-full sm:w-auto bg-primary text-primary-foreground hover:bg-primary/90"
-                    >
-                      {isSubmitting ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                          Sending...
-                        </div>
-                      ) : isSubmitted ? (
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4" />
-                          Message Sent!
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <Send className="h-4 w-4" />
-                          Send Message
-                        </div>
-                      )}
-                    </Button>
-                  </form>
-                </CardContent>
-              </Card>
-            </div>
-
-            <div className="space-y-8">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-xl font-semibold">
-                    Contact Information
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {contactInfo.map((info, index) => (
-                    <div key={index} className="flex items-start gap-4">
-                      <div className="p-2 bg-primary/10 rounded-lg">
-                        <info.icon className="h-5 w-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-foreground mb-1">
-                          {info.title}
-                        </h3>
-                        {info.details.map((detail, idx) => (
-                          <p
-                            key={idx}
-                            className="text-sm text-muted-foreground"
-                          >
-                            {detail}
-                          </p>
-                        ))}
-                        <p className="text-xs text-muted-foreground mt-1">
-                          {info.description}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-xl font-semibold">
-                    Why Contact Us?
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {features.map((feature, index) => (
-                    <div key={index}>
-                      <div className="flex items-start gap-3">
-                        <div className="p-1 bg-accent/10 rounded">
-                          <feature.icon className="h-4 w-4 text-accent-foreground" />
-                        </div>
-                        <div>
-                          <h4 className="font-medium text-foreground text-sm">
-                            {feature.title}
-                          </h4>
-                          <p className="text-xs text-muted-foreground">
-                            {feature.description}
-                          </p>
-                        </div>
-                      </div>
-                      {index < features.length - 1 && (
-                        <Separator className="mt-4" />
-                      )}
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16 lg:py-24 bg-muted/30">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-12">
-            <Badge variant="outline" className="mb-6">
-              FAQ
-            </Badge>
-            <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Find quick answers to common questions about our products and
-              services.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-            {[
-              {
-                question: "What are your shipping policies?",
-                answer:
-                  "We offer free shipping on orders over $50. Standard shipping takes 3-5 business days.",
-              },
-              {
-                question: "How can I track my order?",
-                answer:
-                  "Once your order ships, you'll receive a tracking number via email to monitor your package.",
-              },
-              {
-                question: "What is your return policy?",
-                answer:
-                  "We accept returns within 30 days of purchase. Items must be in original condition.",
-              },
-              {
-                question: "Do you offer international shipping?",
-                answer:
-                  "Yes, we ship worldwide. International shipping rates vary by destination.",
-              },
-            ].map((faq, index) => (
-              <Card key={index} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-6">
-                  <h3 className="font-semibold text-foreground mb-3">
-                    {faq.question}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">{faq.answer}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16 lg:py-24">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <Card className="bg-gradient-to-r from-primary/10 to-accent/10 border-primary/20">
-            <CardContent className="p-12 text-center">
-              <h2 className="text-3xl lg:text-4xl font-bold text-foreground mb-4">
-                Still have questions?
+      {/* Main Content Grid */}
+      <section className="max-w-6xl mx-auto py-[61px] px-4 md:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Column: Trust Signals & Contact Info */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-surface border border-border rounded-md p-6 md:p-8 shadow-sm">
+              <h2 className="text-[20px] md:text-[26px] leading-[25.2px] md:leading-[35.3375px] font-bold text-brand mb-6">
+                Reach us directly
               </h2>
-              <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Can&apos;t find what you&apos;re looking for? Our customer
-                support team is here to help.
+
+              <ul className="space-y-5 text-[14px] leading-[20px]">
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 p-2 rounded-full bg-background border border-border text-brand">
+                    <Mail className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-medium text-foreground">Email support</p>
+                    <a
+                      href="mailto:support@suvikastudio.com"
+                      className="text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-sm"
+                    >
+                      support@suvikastudio.com
+                    </a>
+                  </div>
+                </li>
+
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 p-2 rounded-full bg-background border border-border text-brand">
+                    <Phone className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-medium text-foreground">Phone</p>
+                    <p className="text-foreground">+91 98765 43210</p>
+                  </div>
+                </li>
+
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 p-2 rounded-full bg-background border border-border text-brand">
+                    <Clock className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-medium text-foreground">Working hours</p>
+                    <p className="text-foreground">Monday to Saturday, 10:00 AM – 6:30 PM IST</p>
+                  </div>
+                </li>
+
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 p-2 rounded-full bg-background border border-border text-brand">
+                    <MapPin className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-medium text-foreground">Studio address</p>
+                    <p className="text-foreground">Suvika Studio, Bengaluru, Karnataka, India</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            {/* Trust Guarantee Card */}
+            <div className="bg-background border border-border rounded-md p-6 shadow-sm flex items-start gap-3">
+              <ShieldCheck className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="text-[14px] leading-[20px]">
+                <p className="font-bold text-foreground">Fast & secure assistance</p>
+                <p className="mt-1 text-foreground">
+                  Every inquiry is handled by a real team member—never an automated dead end.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Contact Form */}
+          <div className="lg:col-span-7">
+            <div className="bg-background border border-border rounded-md p-6 md:p-8 shadow-sm">
+              <h2 className="text-[20px] md:text-[26px] leading-[25.2px] md:leading-[35.3375px] font-bold text-brand mb-2">
+                Send a message
+              </h2>
+              <p className="text-[14px] leading-[20px] text-foreground mb-6">
+                Fields marked with * are required.
               </p>
 
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button
-                  size="lg"
-                  className="bg-primary text-primary-foreground hover:bg-primary/90"
-                >
-                  <Phone className="h-4 w-4 mr-2" />
-                  Call Us Now
-                </Button>
+              {/* Status Banners (ARIA live region) */}
+              <div aria-live="polite" className="mb-6">
+                {status === "success" && (
+                  <div className="flex items-start gap-3 p-4 rounded-sm border border-brand bg-surface text-foreground text-[14px]">
+                    <CheckCircle2 className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="font-bold">Message sent</p>
+                      <p>Thank you for reaching out. We will get back to you within 24 hours.</p>
+                    </div>
+                  </div>
+                )}
 
-                <Button size="lg" variant="outline">
-                  <Mail className="h-4 w-4 mr-2" />
-                  Live Chat
-                </Button>
+                {status === "error" && (
+                  <div className="flex items-start gap-3 p-4 rounded-sm border border-destructive bg-surface text-destructive text-[14px]">
+                    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <p className="font-bold">Something went wrong</p>
+                      <p>We could not send your message. Please try again or email us directly.</p>
+                    </div>
+                  </div>
+                )}
               </div>
-            </CardContent>
-          </Card>
+
+              <form onSubmit={handleSubmit} noValidate className="space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Full Name */}
+                  <div>
+                    <label
+                      htmlFor="contact-name"
+                      className="block text-[14px] leading-[20px] font-medium text-foreground mb-1.5"
+                    >
+                      Full name *
+                    </label>
+                    <input
+                      id="contact-name"
+                      name="name"
+                      type="text"
+                      required
+                      value={form.name}
+                      onChange={(e) => {
+                        setForm({ ...form, name: e.target.value });
+                        if (errors.name) setErrors({ ...errors, name: undefined });
+                      }}
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? "contact-name-error" : undefined}
+                      placeholder="Your name"
+                      className={`w-full px-3.5 py-2.5 text-[16px] leading-[24px] rounded-sm border bg-background text-foreground placeholder:text-muted-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                        errors.name ? "border-destructive" : "border-border"
+                      }`}
+                    />
+                    {errors.name && (
+                      <p id="contact-name-error" className="mt-1 text-[13px] text-destructive">
+                        {errors.name}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Email */}
+                  <div>
+                    <label
+                      htmlFor="contact-email"
+                      className="block text-[14px] leading-[20px] font-medium text-foreground mb-1.5"
+                    >
+                      Email address *
+                    </label>
+                    <input
+                      id="contact-email"
+                      name="email"
+                      type="email"
+                      required
+                      value={form.email}
+                      onChange={(e) => {
+                        setForm({ ...form, email: e.target.value });
+                        if (errors.email) setErrors({ ...errors, email: undefined });
+                      }}
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "contact-email-error" : undefined}
+                      placeholder="you@example.com"
+                      className={`w-full px-3.5 py-2.5 text-[16px] leading-[24px] rounded-sm border bg-background text-foreground placeholder:text-muted-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                        errors.email ? "border-destructive" : "border-border"
+                      }`}
+                    />
+                    {errors.email && (
+                      <p id="contact-email-error" className="mt-1 text-[13px] text-destructive">
+                        {errors.email}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  {/* Phone */}
+                  <div>
+                    <label
+                      htmlFor="contact-phone"
+                      className="block text-[14px] leading-[20px] font-medium text-foreground mb-1.5"
+                    >
+                      Phone number (optional)
+                    </label>
+                    <input
+                      id="contact-phone"
+                      name="phone"
+                      type="tel"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                      placeholder="+91"
+                      className="w-full px-3.5 py-2.5 text-[16px] leading-[24px] rounded-sm border border-border bg-background text-foreground placeholder:text-muted-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    />
+                  </div>
+
+                  {/* Order Number */}
+                  <div>
+                    <label
+                      htmlFor="contact-order"
+                      className="block text-[14px] leading-[20px] font-medium text-foreground mb-1.5"
+                    >
+                      Order number (optional)
+                    </label>
+                    <input
+                      id="contact-order"
+                      name="orderNumber"
+                      type="text"
+                      value={form.orderNumber}
+                      onChange={(e) => setForm({ ...form, orderNumber: e.target.value })}
+                      placeholder="#SS-1024"
+                      className="w-full px-3.5 py-2.5 text-[16px] leading-[24px] rounded-sm border border-border bg-background text-foreground placeholder:text-muted-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    />
+                  </div>
+                </div>
+
+                {/* Subject */}
+                <div>
+                  <label
+                    htmlFor="contact-subject"
+                    className="block text-[14px] leading-[20px] font-medium text-foreground mb-1.5"
+                  >
+                    Topic
+                  </label>
+                  <select
+                    id="contact-subject"
+                    name="subject"
+                    value={form.subject}
+                    onChange={(e) => setForm({ ...form, subject: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-[16px] leading-[24px] rounded-sm border border-border bg-background text-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  >
+                    <option value="Order support">Order support</option>
+                    <option value="Returns and exchanges">Returns and exchanges</option>
+                    <option value="Product inquiry">Product inquiry</option>
+                    <option value="Wholesale or collaboration">Wholesale or collaboration</option>
+                  </select>
+                </div>
+
+                {/* Message */}
+                <div>
+                  <label
+                    htmlFor="contact-message"
+                    className="block text-[14px] leading-[20px] font-medium text-foreground mb-1.5"
+                  >
+                    Message *
+                  </label>
+                  <textarea
+                    id="contact-message"
+                    name="message"
+                    rows={5}
+                    required
+                    value={form.message}
+                    onChange={(e) => {
+                      setForm({ ...form, message: e.target.value });
+                      if (errors.message) setErrors({ ...errors, message: undefined });
+                    }}
+                    aria-invalid={!!errors.message}
+                    aria-describedby={errors.message ? "contact-message-error" : undefined}
+                    placeholder="How can we help you today?"
+                    className={`w-full px-3.5 py-2.5 text-[16px] leading-[24px] rounded-sm border bg-background text-foreground placeholder:text-muted-foreground transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand resize-y ${
+                      errors.message ? "border-destructive" : "border-border"
+                    }`}
+                  />
+                  {errors.message && (
+                    <p id="contact-message-error" className="mt-1 text-[13px] text-destructive">
+                      {errors.message}
+                    </p>
+                  )}
+                </div>
+
+                {/* Single Primary CTA */}
+                <button
+                  type="submit"
+                  disabled={status === "submitting"}
+                  className="w-full sm:w-auto px-8 py-3 rounded-full bg-brand text-primary-foreground text-[16px] leading-[24px] font-medium hover:bg-button-hover hover:text-foreground active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none transition-all duration-200"
+                >
+                  {status === "submitting" ? "Sending..." : "Send message"}
+                </button>
+              </form>
+            </div>
+          </div>
         </div>
       </section>
     </div>
