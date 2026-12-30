@@ -1,286 +1,211 @@
 "use client";
 
-import { useCart } from "@/context/CartContext";
-import { Menu, Search, ShoppingCart, X } from "lucide-react";
+import { useEffect, useState, FormEvent } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Button } from "../ui/button";
+import { ChevronDown, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { useCart } from "@/context/CartContext";
+import BrandLogo from "@/components/layout/BrandLogo";
 
-interface StoredUser {
-  email?: string;
-  fullName?: string;
-  token?: string;
-}
+const ANNOUNCEMENTS = [
+  "GRAND FAREWELL 2026 IS LIVE | UP TO 70% OFF SHOP NOW!",
+  "GRAND FAREWELL 2026 IS LIVE | UP TO 70% OFF SHOP NOW!",
+  "GRAND FAREWELL 2026 IS LIVE | UP TO 70% OFF SHOP NOW!",
+];
+
+const TOP_NAV = [
+  { href: "/", label: "HOME" },
+  { href: "/?collection=new-launch#catalog", label: "NEW LAUNCH" },
+  { href: "/?collection=categories#catalog", label: "SHOP BY CATEGORIES", hasMenu: true },
+  { href: "/?collection=pure-silk#catalog", label: "PURE SILK COLLECTIONS", hasMenu: true },
+  { href: "/?collection=all#catalog", label: "ALL COLLECTIONS" },
+];
+
+const SUB_NAV = [
+  { href: "/?collection=pre-booking#catalog", label: "PRE-BOOKING" },
+  { href: "/contact#our-story", label: "OUR STORY" },
+  { href: "/contact", label: "CONTACT US" },
+];
 
 export default function Header() {
-  const { cart } = useCart();
-  const cartCount =
-    cart?.reduce((total, item) => total + item.quantity, 0) || 0;
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [user, setUser] = useState<StoredUser | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const { cart } = useCart();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    setIsMobileOpen(false);
+    setMobileOpen(false);
+    setSearchOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    const syncUser = () => {
-      try {
-        const raw = localStorage.getItem("bloom_user");
-        if (!raw) {
-          setUser(null);
-          return;
-        }
-        const parsed: StoredUser = JSON.parse(raw);
-        setUser(parsed?.token ? parsed : null);
-      } catch {
-        setUser(null);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        setSearchOpen(false);
       }
     };
-
-    syncUser();
-    window.addEventListener("storage", syncUser);
-    window.addEventListener("bloom-auth-change", syncUser);
-    return () => {
-      window.removeEventListener("storage", syncUser);
-      window.removeEventListener("bloom-auth-change", syncUser);
-    };
-  }, [pathname]);
-
-  const handleLogout = useCallback(() => {
-    localStorage.removeItem("bloom_user");
-    window.dispatchEvent(new Event("bloom-auth-change"));
-    setUser(null);
-    setIsMobileOpen(false);
-    router.push("/login");
-    router.refresh();
-  }, [router]);
-
-  const toggleMobileMenu = useCallback(() => {
-    setIsMobileOpen((prev) => !prev);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const closeMobileMenu = useCallback(() => {
-    setIsMobileOpen(false);
-  }, []);
-
-  const isActivePath = (path: string) => pathname === path;
-
-  const navItems = [{ href: "/contact", label: "Contact" }];
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = query.trim();
+    router.push(trimmed ? `/?q=${encodeURIComponent(trimmed)}#catalog` : "/#catalog");
+    setSearchOpen(false);
+  };
 
   return (
-    <header
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? "bg-white/95 backdrop-blur-xl border-b border-gray-200 shadow-lg"
-          : "bg-white/80 backdrop-blur-md border-b border-gray-200 shadow-sm"
-      }`}
-    >
-      <div className="container mx-auto px-4 sm:px-6 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-8 lg:space-x-12">
-            <Link
-              className="text-2xl tracking-tight text-gray-900 hover:text-gray-700 transition-colors"
-              href="/"
-              aria-label="BloomShop Home"
+    <header className="sticky top-0 z-30 w-full bg-[var(--color-border-10)] border-b border-[var(--color-border-7)]">
+      {/* Announcement Bar */}
+      <div
+        aria-label="Store announcements"
+        className="w-full overflow-hidden bg-[var(--colors-button-hover-dark)] text-[var(--color-1)] border-b border-[var(--color-border-7)]"
+      >
+        <div className="flex w-max animate-trust-marquee py-[var(--space-2)]">
+          {[...ANNOUNCEMENTS, ...ANNOUNCEMENTS].map((text, index) => (
+            <span
+              key={`${text}-${index}`}
+              className="px-[var(--space-11)] text-[13px] leading-[18.3333px] font-medium tracking-wide whitespace-nowrap"
             >
-              BLOOM<span className="text-primary">SHOP</span>
-            </Link>
+              {text}
+            </span>
+          ))}
+        </div>
+      </div>
 
-            <nav
-              className="hidden md:flex items-center space-x-1"
-              role="navigation"
-              aria-label="Main navigation"
-            >
-              {navItems.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={`relative py-2 px-4 rounded-lg text-sm font-medium transition-all duration-200 ${
-                    isActivePath(href)
-                      ? "bg-orange-100 shadow-md"
-                      : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
-                  }`}
-                  aria-current={isActivePath(href) ? "page" : undefined}
-                >
-                  {label}
-                </Link>
-              ))}
+      {/* Main Header */}
+      <div className="max-w-7xl mx-auto px-[var(--space-6)] md:px-[var(--space-8)] py-[var(--space-5)]">
+        <div className="flex items-center justify-between gap-[var(--space-6)]">
+          <Link
+            href="/"
+            aria-label="Suvika Handpicked Treasures home"
+            className="inline-flex items-center rounded-[var(--radius-sm)] p-[var(--space-1)] transition-opacity duration-150 hover:opacity-85 active:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)] focus-visible:ring-offset-2"
+          >
+            <BrandLogo src="/images/suvika-logo.png" size="md" />
+          </Link>
+
+          {/* Desktop Two-Row Navigation */}
+          <div className="hidden lg:flex flex-col items-center gap-[var(--space-3)]">
+            <nav aria-label="Primary navigation">
+              <ul className="flex items-center gap-[var(--space-7)] text-[13px] leading-[18.3333px] font-medium tracking-wide">
+                {TOP_NAV.map((item) => (
+                  <li key={item.label}>
+                    <Link
+                      href={item.href}
+                      className="inline-flex items-center gap-[var(--space-1)] py-[var(--space-1)] text-[var(--color-1)] hover:text-[var(--color-brand)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)] rounded-[var(--radius-sm)]"
+                    >
+                      <span>{item.label}</span>
+                      {item.hasMenu && <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <nav aria-label="Secondary navigation">
+              <ul className="flex items-center gap-[var(--space-7)] text-[13px] leading-[18.3333px] font-medium tracking-wide">
+                {SUB_NAV.map((item) => (
+                  <li key={item.label}>
+                    <Link
+                      href={item.href}
+                      className="py-[var(--space-1)] text-[var(--color-1)] hover:text-[var(--color-brand)] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)] rounded-[var(--radius-sm)]"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </nav>
           </div>
 
-          <div className="hidden lg:flex flex-1 max-w-md mx-8">
-            <form className="relative w-full">
-              <input
-                type="search"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent transition-all"
-                aria-label="Search products"
-              />
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            </form>
-          </div>
-
-          <div className="flex items-center space-x-2 sm:space-x-4">
+          {/* Utility Actions */}
+          <div className="flex items-center gap-[var(--space-2)]">
             <button
-              onClick={() => setIsSearchOpen(!isSearchOpen)}
-              className="lg:hidden p-2 rounded-full hover:bg-gray-100 transition-colors"
-              aria-label="Search"
+              type="button"
+              aria-label="Toggle product search"
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen((prev) => !prev)}
+              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[var(--radius-full)] text-[var(--color-1)] hover:bg-[var(--colors-button-hover-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)]"
             >
-              <Search className="h-5 w-5 text-gray-700" />
-            </button>
-
-            <button
-              onClick={toggleMobileMenu}
-              className="md:hidden p-2 rounded-full hover:bg-gray-100 transition-colors"
-              aria-label="Toggle navigation menu"
-              aria-expanded={isMobileOpen}
-            >
-              {isMobileOpen ? (
-                <X className="h-6 w-6 text-gray-700" />
-              ) : (
-                <Menu className="h-6 w-6 text-gray-700" />
-              )}
+              <Search className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <Link
-              href="/cart"
-              className="relative p-2 rounded-full hover:bg-gray-100 transition-all duration-200 group"
-              aria-label={`Shopping cart with ${cartCount} items`}
+              href="/orders"
+              aria-label="My orders"
+              className="inline-flex h-[44px] w-[44px] items-center justify-center rounded-[var(--radius-full)] text-[var(--color-1)] hover:bg-[var(--colors-button-hover-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)]"
             >
-              <ShoppingCart className="h-6 w-6 text-gray-700 group-hover:text-gray-900 transition-colors" />
-              {cartCount > 0 && (
-                <span
-                  className="absolute -top-1 -right-1 bg-primary text-white text-xs font-bold rounded-full min-w-[20px] h-5 flex items-center justify-center px-1"
-                  aria-label={`${cartCount} items in cart`}
-                >
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-              )}
+              <User className="w-5 h-5" aria-hidden="true" />
             </Link>
 
-            <div className="hidden sm:flex items-center space-x-3">
-              {user ? (
-                <>
-                  <span className="text-sm font-medium text-gray-800 max-w-[160px] truncate">
-                    {user.fullName || user.email}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleLogout}
-                    className="text-sm cursor-pointer"
-                  >
-                    Sign Out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Link href="/login">
-                    <Button variant="ghost" size="sm" className="text-sm cursor-pointer">
-                      Sign In
-                    </Button>
-                  </Link>
-                  <Link href="/register">
-                    <Button size="sm" variant="default" className="text-sm cursor-pointer">
-                      Sign Up
-                    </Button>
-                  </Link>
-                </>
-              )}
-            </div>
+            <Link
+              href="/cart"
+              aria-label={`Shopping bag with ${itemCount} items`}
+              className="relative inline-flex h-[44px] w-[44px] items-center justify-center rounded-[var(--radius-full)] text-[var(--color-1)] hover:bg-[var(--colors-button-hover-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)]"
+            >
+              <ShoppingBag className="w-5 h-5" aria-hidden="true" />
+              <span className="absolute top-[var(--space-2)] right-[var(--space-2)] inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-[var(--radius-full)] bg-[var(--color-accent-teal)] px-[var(--space-1)] text-[13px] font-bold text-[var(--color-1)]">
+                {itemCount}
+              </span>
+            </Link>
+
+            <button
+              type="button"
+              aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="lg:hidden inline-flex h-[44px] w-[44px] items-center justify-center rounded-[var(--radius-sm)] border border-[var(--color-border-7)] text-[var(--color-1)] hover:bg-[var(--colors-button-hover-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)]"
+            >
+              {mobileOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
+            </button>
           </div>
         </div>
 
-        {isSearchOpen && (
-          <div className="lg:hidden mt-4 animate-in slide-in-from-top duration-200">
-            <form className="relative">
-              <input
-                type="search"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-3 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
-                aria-label="Search products"
-                autoFocus
-              />
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            </form>
-          </div>
+        {/* Expandable Search Bar */}
+        {searchOpen && (
+          <form onSubmit={handleSearch} className="mt-[var(--space-5)] flex gap-[var(--space-3)]">
+            <label htmlFor="header-search" className="sr-only">
+              Search sarees and collections
+            </label>
+            <input
+              id="header-search"
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search pure silk sarees, Kanchipuram, Banarasi..."
+              className="flex-1 rounded-[var(--radius-sm)] border border-[var(--color-border-7)] bg-[var(--color-surface)] px-[var(--space-5)] py-[var(--space-4)] text-[16px] text-[var(--color-1)] placeholder:text-[var(--color-highlight-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)]"
+            />
+            <button
+              type="submit"
+              className="rounded-[var(--radius-full)] bg-[var(--color-accent-teal)] px-[var(--space-7)] py-[var(--space-4)] text-[16px] font-medium text-[var(--color-1)] hover:bg-[var(--colors-button-hover-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
+            >
+              Search
+            </button>
+          </form>
         )}
 
-        {isMobileOpen && (
-          <nav
-            className="md:hidden mt-4 animate-in slide-in-from-top duration-200"
-            role="navigation"
-            aria-label="Mobile navigation"
-          >
-            <div className="flex flex-col space-y-3 pb-4 border-b border-gray-200">
-              {navItems.map(({ href, label }) => (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={closeMobileMenu}
-                  className={`text-sm font-medium py-2 px-3 rounded-lg transition-all ${
-                    isActivePath(href)
-                      ? "bg-orange-100"
-                      : "text-gray-700 hover:text-gray-900 hover:bg-gray-50"
-                  }`}
-                  aria-current={isActivePath(href) ? "page" : undefined}
-                >
-                  {label}
-                </Link>
-              ))}
-            </div>
-
-            <div className="flex flex-col space-y-3 pt-4 sm:hidden">
-              {user ? (
-                <>
-                  <span className="px-1 text-sm font-medium text-gray-800 truncate">
-                    Signed in as {user.fullName || user.email}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="w-full text-sm cursor-pointer"
-                    onClick={handleLogout}
+        {/* Mobile Drawer */}
+        {mobileOpen && (
+          <nav aria-label="Mobile navigation" className="lg:hidden mt-[var(--space-5)] border-t border-[var(--color-border-7)] pt-[var(--space-5)]">
+            <ul className="flex flex-col gap-[var(--space-2)] text-[16px] font-medium">
+              {[...TOP_NAV, ...SUB_NAV].map((item) => (
+                <li key={item.label}>
+                  <Link
+                    href={item.href}
+                    className="block rounded-[var(--radius-sm)] px-[var(--space-5)] py-[var(--space-4)] text-[var(--color-1)] hover:bg-[var(--colors-button-hover-light)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-accent-teal)]"
                   >
-                    Sign Out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="outline" className="w-full text-sm" asChild>
-                    <Link href="/login" onClick={closeMobileMenu}>
-                      Sign In
-                    </Link>
-                  </Button>
-                  <Button className="w-full text-sm" variant="default" asChild>
-                    <Link href="/register" onClick={closeMobileMenu}>
-                      Sign Up
-                    </Link>
-                  </Button>
-                </>
-              )}
-            </div>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
         )}
       </div>

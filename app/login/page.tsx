@@ -20,7 +20,7 @@ function LoginForm() {
 
   const rawRedirect = searchParams.get("redirect");
   const redirectTo =
-    rawRedirect && rawRedirect.startsWith("/") ? rawRedirect : "/payment";
+    rawRedirect && rawRedirect.startsWith("/") ? rawRedirect : "/";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -179,7 +179,11 @@ function LoginForm() {
             disabled={loading}
             className="w-full cursor-pointer bg-primary text-primary-foreground rounded-full px-6 py-3 text-sm font-semibold transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? "Signing in..." : "Sign in and continue to payment"}
+            {loading
+              ? "Signing in..."
+              : redirectTo === "/payment"
+                ? "Sign in and continue to payment"
+                : "Sign in"}
           </button>
         </form>
 

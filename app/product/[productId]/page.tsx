@@ -173,7 +173,7 @@ export default function Product() {
 
           <div className="flex items-center gap-3">
             <span className="text-3xl font-bold text-foreground">
-              ${product.price.toFixed(2)}
+              ₹{product.price.toFixed(2)}
             </span>
           </div>
 

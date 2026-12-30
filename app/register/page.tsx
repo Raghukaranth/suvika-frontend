@@ -9,7 +9,7 @@ function RegisterForm() {
   const searchParams = useSearchParams();
   const rawRedirect = searchParams.get("redirect");
   const redirectTo =
-    rawRedirect && rawRedirect.startsWith("/") ? rawRedirect : "/payment";
+    rawRedirect && rawRedirect.startsWith("/") ? rawRedirect : "/";
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
